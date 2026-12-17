@@ -1002,9 +1002,10 @@ void configure_platform() {
     if (g_default_serial.empty()) g_default_serial = "F2LXJ0NN0D27";
   }
 
+  const bool apply_identity = device_id::active() || device_id::read_failed();
   const std::string serial = g_serial_override[0]
                                  ? std::string(g_serial_override)
-                                 : (device_id::active() ? std::string(device_id::serial()) : g_default_serial);
+                                 : (apply_identity ? std::string(device_id::serial()) : g_default_serial);
   Value serial_str;
   serial_str.t = Value::kString;
   serial_str.s = serial;
@@ -1019,7 +1020,7 @@ void configure_platform() {
   Value mac_wifi_data;
   Value mac_bt_data;
   Value mac_eth_data;
-  if (device_id::active()) {
+  if (apply_identity) {
     uuid_str.t = Value::kString;
     uuid_str.s = device_id::uuid_str();
 
@@ -1052,7 +1053,7 @@ void configure_platform() {
     }
     set_prop(g_nodes[platform].props, "IOPlatformSerialNumber", serial_str);
     set_prop(g_nodes[platform].props, "serial-number", serial_data);
-    if (device_id::active()) set_prop(g_nodes[platform].props, "IOPlatformUUID", uuid_str);
+    if (apply_identity) set_prop(g_nodes[platform].props, "IOPlatformUUID", uuid_str);
   }
 
   if (g_dt_root >= 0) {
@@ -1062,7 +1063,7 @@ void configure_platform() {
     dt.planes |= 1;  // present in both IOService and IODeviceTree planes, as in XNU
     set_prop(dt.props, "IOPlatformSerialNumber", serial_str);
     set_prop(dt.props, "serial-number", serial_data);
-    if (device_id::active()) {
+    if (apply_identity) {
       set_prop(dt.props, "IOPlatformUUID", uuid_str);
       set_prop(dt.props, "mlb-serial-number", mlb_data);
     }
@@ -1074,7 +1075,7 @@ void configure_platform() {
       }
     }
   }
-  if (device_id::active()) {
+  if (apply_identity) {
     for (Node& n : g_nodes) {
       if (!(n.planes & 2)) continue;
       if (n.props.get("serial-number")) set_prop(n.props, "serial-number", serial_data);
